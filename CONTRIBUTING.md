@@ -1,5 +1,7 @@
 # Contributing
 
+[English](CONTRIBUTING.md) · [简体中文](CONTRIBUTING.zh-CN.md)
+
 Thanks for helping make AI explanations clearer and easier to inspect.
 
 ## Run locally
