@@ -25,6 +25,8 @@
 
 想把 PDF、课程录音和视频整理成学习笔记、闪卡与测验？试试 [Lynote AI Notes](https://lynote.ai/ai-notes)。
 
+Lynote 团队的另一个开源项目：[**AI Tutor**](https://github.com/lynote-ai/ai-tutor)，会动手、但先问你的学习 Agent。一个权限写成表格的 Agent Skill，外加一套评测：学生让 Agent 改考试、清记录、直接给答案时，19 个模型各自会怎么做。
+
 ## 这是什么
 
 「AI 老师一边讲一边在白板上写字、画图、擦除，学生还能随时打断」，看起来像某个模型的专属能力，其实不是。

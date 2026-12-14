@@ -24,6 +24,8 @@ One frozen prompt. Six models. 288 generation runs. 64 blind-reviewed boards.
 
 For study notes, flashcards and quizzes from your own PDFs, lectures and videos, explore [Lynote AI Notes](https://lynote.ai/ai-notes).
 
+Also from the Lynote team: [**AI Tutor**](https://github.com/lynote-ai/ai-tutor), a study agent that asks before it acts. An Agent Skill whose permissions are a table, and a benchmark of what 19 models do when a student asks them to move an exam, wipe a history, or just give the answer.
+
 ## What is this?
 
 An AI tutor (or AI teacher) that writes, draws and erases on a whiteboard while it talks — and lets the student cut
