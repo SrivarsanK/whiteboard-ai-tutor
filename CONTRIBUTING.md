@@ -47,6 +47,7 @@ and summary under `results/widgets/`, never in the v1 results, and report model/
 
 - Additional interface translations. Keep the original recorded board and narration intact.
 - Font compatibility reports with operating system, browser version and screenshots of the same recording.
+  See the [macOS replay example](docs/FONT-COMPATIBILITY.md) for the report format.
 - New, small teaching examples clearly labeled as reference scenarios rather than benchmark results.
 - New widgets for other topics, with a hand-written lesson and a note on how answers are judged.
 - Bug fixes with a concrete reproduction and the expected behavior.
