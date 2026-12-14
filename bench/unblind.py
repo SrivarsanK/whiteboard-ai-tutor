@@ -12,7 +12,10 @@ import html
 import json
 import os
 import random
+import sys
 from gallery_layout import gallery_header, gallery_footer, gallery_filters, comparison_page
+
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # the summary has characters a GBK console cannot print
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
