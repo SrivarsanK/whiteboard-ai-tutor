@@ -42,6 +42,19 @@ So any LLM can be the tutor. This repository is two things:
 It is not a hosted tutoring app. The player replays recorded lessons; to generate new ones, run the benchmark runner
 with your own API key.
 
+## How this relates to OpenAI's Skydive
+
+Skydive (launched 2026-12-14) lets ChatGPT operate your Mac in real time and draw annotations over your screen while
+you talk to it. This project is not a Skydive alternative: it does not see your screen or control your computer.
+
+What they share is the interaction: an AI that draws while it explains, and that you can interrupt. Here that
+interaction is an open protocol for teaching. Any LLM streams drawing instructions as JSON, a browser plays them as
+handwriting on a whiteboard, and an interruption sends the board back to the model. Six models are benchmarked on it;
+the fastest starts drawing in under three seconds, and a lesson costs $0.002–$0.03 in API fees
+(see the [leaderboard](#leaderboard)).
+
+Lessons here are recorded and replayed; there is no live voice. Not affiliated with OpenAI.
+
 ## Compare the same question across models
 
 [Open the model comparison](https://molly554.github.io/whiteboard-ai-tutor/compare.html): choose a question and thinking setting,
