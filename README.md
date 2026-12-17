@@ -223,6 +223,39 @@ figure is a *widget* that the player computes, and the student can drag?
 
 Setup, protocol draft, results and limits: [`docs/INTERACTIVE.md`](docs/INTERACTIVE.md).
 
+## Round 2: speed and cost (December 2026)
+
+Eleven models, the same prompt and the same eight scenarios, three runs each (264 calls, $2.55). Reasoning was off or set
+to low. This round measures how long a student waits and what a lesson costs. **These boards have not been
+blind-reviewed, so none of them are on the leaderboard above.**
+
+| Model | Boards that draw, as is | With the fallback below | First step ready, median | p90 | Lessons that pause midway | API cost per lesson |
+|---|--:|--:|--:|--:|--:|--:|
+| DeepSeek V4.1 Flash, reasoning off | 19/24 | 24/24 | 2.2 s | 3.3 s | 0/24 | $0.002 |
+| Claude Haiku 5.5, reasoning off | 13/24 | 13/24 | 2.4 s | 2.9 s | 0/13 | $0.001 |
+| Claude Sonnet 5.5 | 22/24 | 23/24 | 2.9 s | 9.4 s | 0/22 | $0.018 |
+| GPT-6.2 Sol | 24/24 | 24/24 | 3.6 s | 4.8 s | 0/24 | $0.011 |
+| Gemini 3.8 Flash | 24/24 | 24/24 | 4.1 s | 4.8 s | 0/24 | $0.008 |
+| Qwen 4 Max, reasoning off | 24/24 | 24/24 | 5.3 s | 7.9 s | 2/24 | $0.012 |
+| GPT-6 Luna | 11/24 | 24/24 | 5.5 s | 9.4 s | 0/24 | $0.001 |
+| Qwen 3.8 Flash, reasoning off | 24/24 | 24/24 | 6.3 s | 10.2 s | 7/24 | $0.001 |
+| GLM 5.4 | 24/24 | 24/24 | 6.9 s | 13.7 s | 0/24 | $0.009 |
+| Gemini 4 Hydrogen | 24/24 | 24/24 | 9.3 s | 13.5 s | 0/24 | $0.031 |
+| Kimi K3.1 Pro, reasoning off | 14/24 | 23/24 | 11.7 s | 14.8 s | 8/23 | $0.026 |
+
+Every blank board in this round had the same cause: the model left out the `"op"` field on each stroke, so the player
+could not tell a line from a label. The type can be read off the other fields (`text` is a write, `x1 y1 x2 y2` is a line,
+`x y w h` is a rect, `cx cy rx ry` is an ellipse), and the "with the fallback" column applies that rule. It does not help
+when a model answers in prose instead of drawing, which is what Haiku 5.5 did 11 times with reasoning off.
+
+How to read the table: "first step ready" is the time until the first step has fully arrived. A lesson "pauses midway"
+if, at an estimated speaking pace, a step's narration ends more than a second before the next step has arrived. Times,
+pauses and costs cover the boards that draw with the fallback; cost is the average over the five full lessons. All calls
+ran in one session from one machine (requests left from Los Angeles), DeepSeek on its own API and the rest through OpenRouter pinned to
+each vendor's own endpoint. With 24 runs per model, a difference of one or two boards means little.
+
+Raw calls, including per-chunk arrival times: [`results/runs/wb2.jsonl`](results/runs/wb2.jsonl).
+
 ## Quickstart
 
 Look at the results in the [live gallery](https://molly554.github.io/whiteboard-ai-tutor/), or locally (no keys, no
