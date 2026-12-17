@@ -22,7 +22,7 @@ from scenarios import load_scenarios, system_prompt
 
 RESULTS = os.path.join(ROOT, "results")
 MOCK = bool(os.environ.get("WB_MOCK_BASE"))
-DEFAULT_MODELS = [m for m in config.MODELS if m != "fable-5.2"]   # Fable 5.2 不参加主矩阵（需要时用 --models 显式指定）
+DEFAULT_MODELS = [m for m, c in config.MODELS.items() if m != "fable-5.2" and c.get("round", 1) == 1]   # 第一轮的 6 个；Fable 5.2 和第二轮的模型用 --models 显式指定
 
 
 def pick_models(arg):
@@ -114,9 +114,19 @@ def preflight(models, via):
     return ok
 
 
-def run_tasks(tasks, phase, models, total_cap, cap_key, via=None):
+def run_tasks(tasks, phase, models, total_cap, cap_key, via=None, resume=False):
     os.makedirs(os.path.join(RESULTS, "scripts"), exist_ok=True)
     os.makedirs(os.path.join(RESULTS, "runs"), exist_ok=True)
+    done, phase_file = set(), os.path.join(RESULTS, "runs", "%s.jsonl" % phase)
+    if resume and os.path.exists(phase_file):      # --resume: calls that already finished are not paid for twice
+        for ln in open(phase_file, encoding="utf-8"):
+            if ln.strip():
+                d = json.loads(ln)
+                if d.get("http") == 200 and not d.get("error"):
+                    done.add((d["model"], d["cond"], d["scenario"], d["rep"]))
+    if done:
+        tasks = [t for t in tasks if t not in done]
+        print("resuming %s: %d calls already finished, %d to run" % (phase, len(done), len(tasks)))
     scen = load_scenarios()
     system = system_prompt()
     keys = keys_for(models, via)
@@ -178,6 +188,8 @@ def main():
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--via", choices=["openrouter"])
     ap.add_argument("--phase")
+    ap.add_argument("--cap", type=float, help="hard cap in USD for this phase (default: the totals in config.py)")
+    ap.add_argument("--resume", action="store_true", help="skip the calls that already finished in this phase's results file")
     ap.add_argument("--confirm", action="store_true")
     a = ap.parse_args()
     models = pick_models(a.models)
@@ -188,7 +200,7 @@ def main():
     if a.cmd == "smoke":
         tasks = [(m, c, s, 1) for m in models for c in conds for s in (config.SMOKE_LESSON, config.SMOKE_INTERRUPT)]
         rnd.shuffle(tasks)
-        run_tasks(tasks, a.phase or "smoke", models, config.SMOKE_TOTAL_CAP, "smoke_cap", a.via)
+        run_tasks(tasks, a.phase or "smoke", models, a.cap or config.SMOKE_TOTAL_CAP, "smoke_cap", a.via, a.resume)
     else:
         if not a.confirm:
             sys.exit("main run spends real money; add --confirm")
@@ -196,7 +208,7 @@ def main():
                 "r1-i1-seasons-distance", "r1-i2-demand-simpler", "r1-i3-arrow-meaning"]
         tasks = [(m, c, s, r) for m in models for c in conds for s in sids for r in range(1, a.reps + 1)]
         rnd.shuffle(tasks)
-        run_tasks(tasks, a.phase or "main", models, config.TOTAL_CAP, "cap", a.via)
+        run_tasks(tasks, a.phase or "main", models, a.cap or config.TOTAL_CAP, "cap", a.via, a.resume)
 
 
 if __name__ == "__main__":

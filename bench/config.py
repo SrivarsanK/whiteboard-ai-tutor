@@ -83,3 +83,22 @@ TOTAL_CAP = 16.00        # 主矩阵总硬上限
 SMOKE_TOTAL_CAP = 1.50   # 冒烟总硬上限
 SMOKE_LESSON = "r1-quadratic"
 SMOKE_INTERRUPT = "r1-i1-seasons-distance"
+
+# ───────── 第二轮（2026-12-16）：只跑 low。思考设置按模型写，同一家的两个模型可以不一样 ─────────
+# 价格是 2026-12-16 OpenRouter 上一方服务商的价格，美元 / 百万 token。
+def _add_round2(name, vendor, or_id, provider, price_in, price_out, reasoning, cap):
+    MODELS[name] = dict(vendor=vendor, id=or_id, round=2, price=dict(a=(price_in, price_out, price_in)),
+                        conds={"low": {}}, or_reasoning={"low": reasoning}, cap=cap, smoke_cap=0.20)
+    OR_ROUTE[name] = (or_id, provider)
+
+
+_OFF = {"enabled": False}
+_LOW = {"effort": "low"}
+_add_round2("qwen-3.8-flash",    "qwen",      "qwen/qwen3.8-flash",         "alibaba",          0.15,  0.47,  _OFF, 0.30)
+_add_round2("qwen-4-max",        "qwen",      "qwen/qwen4-max",             "alibaba",          1.425, 4.275, _OFF, 0.80)
+_add_round2("glm-5.4",           "zai",       "z-ai/glm-5.4",               "z-ai/fp8",         1.40,  4.40,  _LOW, 0.90)   # 这个模型不能关思考
+_add_round2("kimi-k3.1-pro",     "moonshot",  "moonshotai/kimi-k3.1-pro",   "moonshotai/mxfp4", 2.00,  10.00, _OFF, 1.20)
+_add_round2("gpt-6-luna",        "openai",    "openai/gpt-6-luna",          "openai",           0.10,  0.50,  _LOW, 0.30)
+_add_round2("gpt-6.2-sol",       "openai",    "openai/gpt-6.2-sol",         "openai",           2.00,  10.00, _LOW, 1.20)
+_add_round2("gemini-4-hydrogen", "gemini",    "google/gemini-4-hydrogen",   "google-ai-studio", 1.50,  7.50,  _LOW, 0.90)
+_add_round2("haiku-5.5-nothink", "anthropic", "anthropic/claude-haiku-5.5", "anthropic",        0.10,  0.50,  _OFF, 0.20)   # Haiku 5.5，关掉思考

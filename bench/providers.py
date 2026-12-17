@@ -61,7 +61,7 @@ def build_request_or(model_name, cfg, cond, cond_name, system, messages, max_tok
     body = {
         "model": or_id, "stream": True, "max_tokens": max_tokens,
         "messages": [{"role": "system", "content": system}] + messages,
-        "reasoning": config.OR_REASONING[cfg["vendor"]][cond_name],
+        "reasoning": cfg.get("or_reasoning", {}).get(cond_name) or config.OR_REASONING[cfg["vendor"]][cond_name],
         "provider": {"order": [provider], "allow_fallbacks": False},
     }
     if "temperature" in cond:
@@ -95,6 +95,8 @@ def call(cfg, cond_name, system, messages, key, max_tokens=config.MAX_TOKENS, vi
     def add_text(piece):
         mark("first_text")
         res["text"] += piece
+        # [seconds since the request, characters received so far]: tells us when each step of a lesson was complete
+        res["t"].setdefault("chunks", []).append([round(time.perf_counter() - t0, 3), len(res["text"])])
         scanner.feed(piece)
         if scanner.count >= 1:
             mark("first_op")
