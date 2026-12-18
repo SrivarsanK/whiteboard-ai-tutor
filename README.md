@@ -1,5 +1,5 @@
 # Whiteboard AI Tutor
-<div align="center"><a href="https://www.producthunt.com/products/lynote-ai-study-agent?launch=lynote-ai-study-agent" target="_blank" rel="noopener noreferrer"><img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=123456&theme=light" alt="Featured on Product Hunt" width="250" height="55"/></a></div>
+
 
 **An open-source AI tutor that teaches on a whiteboard — and a benchmark of which LLM does it best.**
 
@@ -25,6 +25,9 @@ One frozen prompt. Six models. 288 generation runs. 64 blind-reviewed boards.
 For study notes, flashcards and quizzes from your own PDFs, lectures and videos, explore [Lynote AI Notes](https://lynote.ai/ai-notes).
 
 Also from the Lynote team: [**AI Tutor**](https://github.com/lynote-ai/ai-tutor), a study agent that asks before it acts. An Agent Skill whose permissions are a table, and a benchmark of what 19 models do when a student asks them to move an exam, wipe a history, or just give the answer.
+## More from Lynote
+
+We also built [Lynote AI Study Agent](https://github.com/lynote-ai/ai-study-agent), an open-source AI Tutor skill with a permission table that defines what it can do and when it needs to ask. The repo includes a benchmark of 19 models across 3,435 conversations. See what each model does when a student asks it to move an exam, clear their study history, or just give them the answer.
 
 ## What is this?
 
