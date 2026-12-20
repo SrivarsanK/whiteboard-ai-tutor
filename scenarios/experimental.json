@@ -1,0 +1,18 @@
+{
+ "scripts": [
+  {
+   "id": "g1-supply-demand-intersection.en",
+   "file": "scenarios/experimental/g1-supply-demand-intersection.en.json",
+   "group": "Experimental geometry ops (v1.2)",
+   "title": "Supply & demand equilibrium via mark_intersection",
+   "question": "How does a rightward shift in demand move the equilibrium point?"
+  },
+  {
+   "id": "g2-linear-system.en",
+   "file": "scenarios/experimental/g2-linear-system.en.json",
+   "group": "Experimental geometry ops (v1.2)",
+   "title": "Solve two linear equations graphically via mark_intersection",
+   "question": "Find where y = x + 1 and y = -x + 5 intersect on a coordinate grid."
+  }
+ ]
+}

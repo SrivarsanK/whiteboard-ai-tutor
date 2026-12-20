@@ -97,6 +97,7 @@ svg#board{touch-action:none}
 
 <svg id="meas" width="1600" height="900" xmlns="http://www.w3.org/2000/svg" style="position:absolute;left:-9999px;top:0"></svg>
 
+<script src="ops/geometry.js"></script>
 <script src="widgets/runtime.js"></script>
 <script src="widgets/supply-demand.js"></script>
 <script src="widgets/seasons.js"></script>
@@ -147,7 +148,7 @@ function updateLanguageLink(){const url=new URL(location.href);url.searchParams.
 updateLanguageLink();
 function updatePDFLink(enabled){
  const link=$('#pdf-export');
- const widgetLesson=new URLSearchParams(location.search).has('dir')||!!(S&&S.entry&&/^Interactive widgets/.test(S.entry.group||''));   // the PDF preview only knows the recorded v1 scenarios
+ const widgetLesson=new URLSearchParams(location.search).has('dir')||!!(S&&S.entry&&/^(?:Interactive widgets|Experimental geometry)/.test(S.entry.group||''));   // the PDF preview only knows the recorded v1 scenarios
  if(!enabled||!S||widgetLesson||S.steps.length<=S.atStep){link.removeAttribute('href');link.setAttribute('aria-disabled','true');link.tabIndex=-1;return;}
  const url=new URL('../lesson-pdf.html',location.href),query=new URLSearchParams(location.search);
  url.searchParams.set('lang',UI_LANG);
@@ -181,6 +182,7 @@ function validateOp(op){
   if(!op||typeof op!=='object')return 'not an object';
   const k=op.op;
   if(k==='widget')return widgetCheck(op);
+  if(k==='mark_intersection')return WBGeometryOps.validateMarkIntersection(op);
   if(!['write','line','rect','ellipse','path','erase'].includes(k))return `unknown op ${k}`;
   if(k==='erase'){
     const n=(op.ids?1:0)+(op.region?1:0)+(op.all?1:0);
@@ -267,7 +269,14 @@ function build(op,parent,step,hide){
 }
 function eraseTargets(op,map){
   if(op.all)return [...map.values()];
-  if(op.ids)return op.ids.map(i=>map.get(i)).filter(Boolean);
+  if(op.ids){
+    const picked=new Set();
+    op.ids.forEach(i=>{
+      const o=map.get(i);if(o)picked.add(o);
+      for(const cand of map.values())if(cand.derivedFrom===i)picked.add(cand);
+    });
+    return [...picked];
+  }
   const r=op.region;
   return [...map.values()].filter(o=>{const cx=o.bb.x+o.bb.w/2,cy=o.bb.y+o.bb.h/2;return cx>=r.x&&cx<=r.x+r.w&&cy>=r.y&&cy<=r.y+r.h;});
 }
@@ -340,6 +349,18 @@ async function doOp(op,step,tok){
   if(err){console.warn('skipping invalid op:',err,op);return;}
   if(op.op==='erase'){await doErase(op,tok);return;}
   if(op.op==='widget'){await doWidget(op,step,tok);return;}
+  if(op.op==='mark_intersection'){
+    const res=WBGeometryOps.lowerMarkIntersection(op,objs);
+    if(!res.ok){console.warn('skipping mark_intersection:',res.code,res.reason,op);return;}
+    for(const sub of res.ops){
+      if(objs.has(sub.id)){console.warn('duplicate id, skipped:',sub.id);continue;}
+      const o=build(sub,layer,step,!INSTANT);
+      if(sub.id!==op.id)o.derivedFrom=op.id;
+      objs.set(sub.id,o);
+      await reveal(o,tok);
+    }
+    return;
+  }
   if(objs.has(op.id)){console.warn('duplicate id, skipped:',op.id);return;}
   const o=build(op,layer,step,!INSTANT);
   objs.set(op.id,o);
@@ -489,33 +510,42 @@ function lintSim(steps){
         tg.forEach(o=>{o.g.remove();present.delete(o.id);});
         return;
       }
-      if(present.has(op.id)){add('hard','DUP_ID',si,`duplicate id ${op.id}`,[op.id],src);return;}
-      const o=build(op,hold,si+1,false);o.src=src;present.set(op.id,o);
-      if(op.op==='write'&&(op.size||40)<24)add('soft','SMALL_TEXT',si,`${op.id}: font size ${op.size} is small (< 24)`,[op.id],src);
-      if(o.strokes.some(s=>s.len<=0))add('hard','EMPTY_PATH',si,`${op.id} draws nothing (invalid path)`,[op.id],src);
-      const b=o.bb;
-      if(b.w>0&&(b.x<8||b.y<8||b.x+b.w>1592||b.y+b.h>892))
-        add('hard','OUT_OF_BOARD',si,`${op.id} leaves the board (x ${Math.round(b.x)}–${Math.round(b.x+b.w)}, y ${Math.round(b.y)}–${Math.round(b.y+b.h)})`,[op.id],src);
-      for(const p of present.values()){
-        if(p===o)continue;
-        // text x text
-        for(const t1 of o.texts)for(const t2 of p.texts){
-          const a=ink(t1),c=ink(t2),m=Math.min(a.w*a.h,c.w*c.h);
-          if(m>0&&ov(a,c)/m>0.1&&once(`TT|${o.id}|${p.id}`))
-            add('hard','TEXT_OVERLAP',si,`text ${o.id} overlaps text ${p.id}`,[o.id,p.id],src);
-        }
-        // text x stroke
-        const cross=(tx,st2,A,B)=>{
-          for(const t of tx.texts){
-            const bx=ink(t);
-            for(const s of st2.strokes){
-              let n=0;for(const q of s.pts)if(inBox(q,bx))n++;
-              if(n>=2&&once(`TS|${A.id}|${B.id}`)){add('hard','TEXT_CROSSES_STROKE',si,`text ${A.id} is crossed by stroke ${B.id}`,[A.id,B.id],src);return;}
-            }
+      const lintBuilt=(sub,derivedFrom)=>{
+        if(present.has(sub.id)){add('hard','DUP_ID',si,`duplicate id ${sub.id}`,[sub.id],src);return;}
+        const o=build(sub,hold,si+1,false);o.src=src;if(derivedFrom)o.derivedFrom=derivedFrom;present.set(sub.id,o);
+        if(sub.op==='write'&&(sub.size||40)<24)add('soft','SMALL_TEXT',si,`${sub.id}: font size ${sub.size} is small (< 24)`,[sub.id],src);
+        if(o.strokes.some(s=>s.len<=0))add('hard','EMPTY_PATH',si,`${sub.id} draws nothing (invalid path)`,[sub.id],src);
+        const b=o.bb;
+        if(b.w>0&&(b.x<8||b.y<8||b.x+b.w>1592||b.y+b.h>892))
+          add('hard','OUT_OF_BOARD',si,`${sub.id} leaves the board (x ${Math.round(b.x)}–${Math.round(b.x+b.w)}, y ${Math.round(b.y)}–${Math.round(b.y+b.h)})`,[sub.id],src);
+        for(const p of present.values()){
+          if(p===o)continue;
+          // text x text
+          for(const t1 of o.texts)for(const t2 of p.texts){
+            const a=ink(t1),c=ink(t2),m=Math.min(a.w*a.h,c.w*c.h);
+            if(m>0&&ov(a,c)/m>0.1&&once(`TT|${o.id}|${p.id}`))
+              add('hard','TEXT_OVERLAP',si,`text ${o.id} overlaps text ${p.id}`,[o.id,p.id],src);
           }
-        };
-        cross(o,p,o,p);cross(p,o,p,o);
+          // text x stroke
+          const cross=(tx,st2,A,B)=>{
+            for(const t of tx.texts){
+              const bx=ink(t);
+              for(const s of st2.strokes){
+                let n=0;for(const q of s.pts)if(inBox(q,bx))n++;
+                if(n>=2&&once(`TS|${A.id}|${B.id}`)){add('hard','TEXT_CROSSES_STROKE',si,`text ${A.id} is crossed by stroke ${B.id}`,[A.id,B.id],src);return;}
+              }
+            }
+          };
+          cross(o,p,o,p);cross(p,o,p,o);
+        }
+      };
+      if(op.op==='mark_intersection'){
+        const res=WBGeometryOps.lowerMarkIntersection(op,present);
+        if(!res.ok){add('hard','INTERSECTION_'+res.code,si,`${op.id}: ${res.reason}`,[op.id,op.a,op.b],src);return;}
+        res.ops.forEach(sub=>lintBuilt(sub,sub.id!==op.id?op.id:null));
+        return;
       }
+      lintBuilt(op,null);
     });
   });
   const mainSteps=steps.filter(s=>s.src==='main').length;
@@ -712,9 +742,10 @@ async function lintToFile(phases,outName){const rows=await lintRuns(phases);awai
   const idx=await fetchJSON(BASE+'scenarios/index.json');
   INDEX=idx.scripts;
   try{const wi=await fetchJSON(BASE+'scenarios/interactive.json');INDEX=INDEX.concat(wi.scripts);}catch(e){}   // optional: hand-written widget lessons
+  try{const ge=await fetchJSON(BASE+'scenarios/experimental.json');INDEX=INDEX.concat(ge.scripts);}catch(e){}   // optional: experimental v1.2 geometry op examples
   const sel=$('#sel'),groups={};
   INDEX.forEach(e=>{
-    if(!groups[e.group]){groups[e.group]=document.createElement('optgroup');groups[e.group].label=e.group==='Lessons'?tr('Lessons','讲解'):e.group==='Interruptions'?tr('Interruptions','打断续讲'):e.group==='Interactive widgets (hand-written)'?tr(e.group,'互动板件（手写）'):e.group;sel.appendChild(groups[e.group]);}
+    if(!groups[e.group]){groups[e.group]=document.createElement('optgroup');groups[e.group].label=e.group==='Lessons'?tr('Lessons','讲解'):e.group==='Interruptions'?tr('Interruptions','打断续讲'):e.group==='Interactive widgets (hand-written)'?tr(e.group,'互动板件（手写）'):e.group==='Experimental geometry ops (v1.2)'?tr(e.group,'实验几何原语（v1.2）'):e.group;sel.appendChild(groups[e.group]);}
     const SCENARIO_ZH={'r1-seasons':'为什么会有四季？','r1-pythagoras':'勾股定理为什么成立？','r1-quadratic':'解方程：中途换一种方法','r1-supply-demand':'需求增加时，价格会怎样？','r1-photosynthesis':'光合作用发生在哪里？','r1-i1-seasons-distance':'打断：地球更远，为什么更热？','r1-i2-demand-simpler':'打断：能换个简单的讲法吗？','r1-i3-arrow-meaning':'打断：这条箭头是什么意思？'};
     const o=document.createElement('option');o.value=e.id;o.textContent=ZH?(SCENARIO_ZH[e.id]||e.title):e.title;groups[e.group].appendChild(o);
   });

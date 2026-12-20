@@ -1,0 +1,53 @@
+{
+  "title": "Demand shift and equilibrium (mark_intersection)",
+  "lang": "en",
+  "protocol": "v1.2-geometry-draft",
+  "steps": [
+    {
+      "title": "Axes",
+      "say": "Start with Price on the vertical axis and Quantity on the horizontal axis.",
+      "ops": [
+        { "op": "write", "id": "title", "x": 60, "y": 40, "text": "Demand Shift: Finding Equilibrium", "size": 52, "color": "ink" },
+        { "op": "line", "id": "y_axis", "x1": 180, "y1": 780, "x2": 180, "y2": 160, "color": "ink", "width": 5, "arrow": true },
+        { "op": "line", "id": "x_axis", "x1": 180, "y1": 780, "x2": 940, "y2": 780, "color": "ink", "width": 5, "arrow": true },
+        { "op": "write", "id": "y_lbl", "x": 85, "y": 150, "text": "Price", "size": 30, "color": "ink" },
+        { "op": "write", "id": "x_lbl", "x": 880, "y": 800, "text": "Quantity", "size": 30, "color": "ink" }
+      ]
+    },
+    {
+      "title": "Initial supply and demand",
+      "say": "Draw the upward-sloping supply curve S and the downward-sloping demand curve D1.",
+      "ops": [
+        { "op": "line", "id": "supply", "x1": 240, "y1": 720, "x2": 840, "y2": 240, "color": "blue", "width": 6 },
+        { "op": "write", "id": "s_lbl", "x": 855, "y": 215, "text": "S", "size": 34, "color": "blue" },
+        { "op": "line", "id": "demand1", "x1": 240, "y1": 260, "x2": 720, "y2": 740, "color": "green", "width": 6 },
+        { "op": "write", "id": "d1_lbl", "x": 730, "y": 715, "text": "D1", "size": 34, "color": "green" }
+      ]
+    },
+    {
+      "title": "Mark initial equilibrium",
+      "say": "The player computes where S and D1 cross and places E1 directly on the intersection.",
+      "ops": [
+        { "op": "mark_intersection", "id": "eq1", "a": "supply", "b": "demand1", "label": "E1", "color": "red", "radius": 9, "size": 32, "offset": "n" },
+        { "op": "write", "id": "note1", "x": 1000, "y": 250, "text": "1. Original market\n   clears at E1", "size": 34, "color": "ink" }
+      ]
+    },
+    {
+      "title": "Demand rises to D2",
+      "say": "Higher demand shifts the demand curve to the right from D1 to D2.",
+      "ops": [
+        { "op": "line", "id": "demand2", "x1": 380, "y1": 220, "x2": 880, "y2": 720, "color": "green", "width": 6, "dash": true },
+        { "op": "write", "id": "d2_lbl", "x": 895, "y": 695, "text": "D2", "size": 34, "color": "green" },
+        { "op": "line", "id": "shift_arrow", "x1": 540, "y1": 620, "x2": 650, "y2": 620, "color": "gray", "width": 4, "arrow": true }
+      ]
+    },
+    {
+      "title": "Mark new equilibrium",
+      "say": "Using mark_intersection on S and D2 places E2 higher and further right: both price and quantity rise.",
+      "ops": [
+        { "op": "mark_intersection", "id": "eq2", "a": "supply", "b": "demand2", "label": "E2", "color": "red", "radius": 9, "size": 32, "offset": "e" },
+        { "op": "write", "id": "note2", "x": 1000, "y": 420, "text": "2. Demand shifts right\n   -> Price rises\n   -> Quantity rises", "size": 34, "color": "red" }
+      ]
+    }
+  ]
+}
